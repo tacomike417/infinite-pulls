@@ -1,8 +1,8 @@
 /* NETWORK FIRST. This app is three files and it changes while it is being
    built; cache-first is how "I deployed and nothing changed" happens. The
    cache is only there so it still opens on bad signal in the shop. */
-const CACHE = 'hyde-bot-v3';
-const CORE = ['./', './index.html', './styles.css?v=3', './app.js?v=3',
+const CACHE = 'hyde-bot-v4';
+const CORE = ['./', './index.html', './styles.css?v=3', './app.js?v=4',
               './manifest.webmanifest', './icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {

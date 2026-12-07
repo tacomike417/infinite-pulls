@@ -1,4 +1,5 @@
 /* HYDE-BOT — post a picture to Infinite Pulls, then send it to Facebook.
+   v4 (7 Dec 2026): VIDEOS is now one video a day, nothing saved. See below.
    v3 (6 Oct 2026): a second tab, VIDEOS. The Loops the shop account posts
    come here one at a time for Jeff to put on TikTok and YouTube himself.
    It is the same share_desk table the Share Desk page ticks, so the two
@@ -83,7 +84,7 @@
     if (!me) { show('out'); return; }
     show('pick');
     await checkProfile();
-    loadVideos();          /* quietly, so the red dot is right before he taps the tab */
+    loadVideos();          /* quietly, so today's video is ready before he taps the tab */
   })();
 
   /* ---- CAN THIS ACCOUNT ACTUALLY BE SEEN --------------------------------
@@ -414,18 +415,19 @@
   });
 
   /* ---- VIDEOS FOR TIKTOK AND YOUTUBE ---------------------------------------
-     THE SCHEDULE: one video at noon and one at 7 PM, his clock. A slot he
-     misses does not pile up -- there is only ever one on the screen, and the
-     next one shows at the next noon or 7 after he finishes this one. The
-     screen always says when to come back, so nobody has to remember it.
-
-     A video is FINISHED when it is ticked for TikTok and for YouTube (or he
-     skipped it). Ticks live in share_desk, the same rows the Share Desk page
-     shows as its two extras. */
+     ONE VIDEO A DAY, NOTHING SAVED (7 Dec 2026, Mike). The old version made
+     Jeff tap Posted for TikTok AND YouTube before it would move on, and when
+     he stopped tapping it showed him the same video for seven weeks.
+     Now each day has its own video, picked by the date, and it switches at
+     midnight on his phone's clock whether he posted it or not. Miss a day,
+     you miss that day's video. No Posted, no Skip, no ticks written.
+     It works through the shop's videos oldest first and starts over at the
+     top when it runs out (Mike, 7 Oct: recycling on a later day is fine).
+     The only thing it still reads from share_desk is Mike's own 'skip'
+     from the Share Desk, so a video he pulled never comes back. */
   var CDN = 'https://vz-bf34e88b-2d7.b-cdn.net';       /* same one components/loops.js uses */
-  var SLOTS = [12, 19];                                  /* noon and 7 PM */
   var SITE_LINE = 'Show off your pulls free at infinitepulls.com';
-  var vid = { loops: [], marks: {}, cur: null, blob: null, blobFor: '', saved: false, loading: false };
+  var vid = { loops: [], cur: null, blob: null, blobFor: '', day: -1, loading: false };
   var escH = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
 
   function loopFile(l) {
@@ -436,28 +438,9 @@
     }
     return CDN + '/' + l.video_guid + '/play_' + r + 'p.mp4';
   }
-  function lastSlot(now) {              /* the most recent noon or 7 PM */
-    var d = new Date(now), h = d.getHours() + d.getMinutes() / 60, pick = null;
-    for (var i = SLOTS.length - 1; i >= 0; i--) if (h >= SLOTS[i]) { pick = SLOTS[i]; break; }
-    if (pick === null) { d.setDate(d.getDate() - 1); pick = SLOTS[SLOTS.length - 1]; }
-    d.setHours(pick, 0, 0, 0); return d;
-  }
-  function nextSlot(now) {
-    var d = new Date(now), h = d.getHours() + d.getMinutes() / 60, pick = null;
-    for (var i = 0; i < SLOTS.length; i++) if (h < SLOTS[i]) { pick = SLOTS[i]; break; }
-    if (pick === null) { d.setDate(d.getDate() + 1); pick = SLOTS[0]; }
-    d.setHours(pick, 0, 0, 0); return d;
-  }
-  function sayWhen(d) {
-    var now = new Date(), t = d.getHours() === 12 ? '12:00 noon' : (d.getHours() % 12 || 12) + ':00 ' + (d.getHours() < 12 ? 'AM' : 'PM');
-    return (d.toDateString() === now.toDateString() ? (d.getHours() >= 17 ? 'Tonight' : 'Today') : 'Tomorrow') + ' at ' + t;
-  }
-  var marksOf = function (l) { return vid.marks['loop:' + l.id] || {}; };
-  var finished = function (l) { var m = marksOf(l); return !!m.jeff_skip || (!!m.tiktok && !!m.youtube); };
-  function finishedAt(l) {
-    var m = marksOf(l);
-    if (m.jeff_skip) return m.jeff_skip;
-    return m.tiktok && m.youtube ? (m.tiktok > m.youtube ? m.tiktok : m.youtube) : '';
+  function dayNumber() {                 /* days since 1 Jan 1970 on HIS clock, so it flips at his midnight */
+    var d = new Date();
+    return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000);
   }
   function tiktokText(l) { return ((l.caption || '').trim() + ' ' + SITE_LINE + ' #pokemon #pokemontcg #pokemoncards').trim(); }
   function youtubeText(l) {
@@ -471,13 +454,13 @@
     vid.loading = true;
     try {
       var got = await Promise.all([
-        sb.from('user_loops').select('id, video_guid, caption, resolutions, created_at').eq('user_id', me.id).eq('status', 'ready').order('created_at', { ascending: true }).limit(500),
-        sb.from('share_desk').select('item, place, done_at').limit(10000)
+        sb.from('user_loops').select('id, video_guid, caption, resolutions, created_at').eq('user_id', me.id).eq('status', 'ready').order('created_at', { ascending: true }).limit(1000),
+        sb.from('share_desk').select('item').eq('place', 'skip').limit(5000)
       ]);
-      if (got[0].error || got[1].error) throw new Error('load');
-      vid.marks = {};
-      (got[1].data || []).forEach(function (m) { (vid.marks[m.item] = vid.marks[m.item] || {})[m.place] = m.done_at; });
-      vid.loops = (got[0].data || []).filter(function (l) { return !marksOf(l).skip; });
+      if (got[0].error) throw new Error('load');
+      var pulled = {};
+      (got[1].data || []).forEach(function (m) { pulled[m.item] = true; });
+      vid.loops = (got[0].data || []).filter(function (l) { return !pulled['loop:' + l.id]; });
       drawVideos();
     } catch (e) {
       vidBody.innerHTML = '<p class="lead">Could not load the videos. Check your signal, then tap Videos again.</p>';
@@ -505,49 +488,37 @@
     var s = [[IC.plus, '+'], [IC.pick, 'Pick'], [IC.paste, 'Paste'], [IC.post, 'Post']];
     return '<div class="v-flow">' + s.map(function (x) { return '<span>' + x[0] + '<em>' + x[1] + '</em></span>'; }).join(IC.arrow) + '</div>';
   }
-  function place(n, key, name, icon, extra, on) {
-    return '<div class="v-step v-' + key + (on ? ' done' : '') + '">' +
-      '<h2><b>' + (on ? IC.check : n) + '</b><i class="v-logo">' + icon + '</i>' + name + (extra || '') + '</h2>' +
-      (on ? '<button class="v-btn alt" type="button" data-v="undo-' + key + '">Undo</button>'
-          : strip() +
-            '<div class="v-two"><button class="v-btn alt" type="button" data-v="copy-' + key + '">' + IC.paste + 'Copy words</button>' +
-            '<button class="v-btn ok" type="button" data-v="did-' + key + '">' + IC.check + 'Posted</button></div>') +
+  function place(n, key, name, icon, extra) {
+    return '<div class="v-step v-' + key + '">' +
+      '<h2><b>' + n + '</b><i class="v-logo">' + icon + '</i>' + name + (extra || '') + '</h2>' +
+      strip() +
+      '<div class="v-two"><button class="v-btn alt" type="button" data-v="copy-' + key + '">' + IC.paste + 'Copy words</button></div>' +
       '</div>';
   }
 
   function drawVideos() {
-    var left = vid.loops.filter(function (l) { return !finished(l); });
-    var doneCount = vid.loops.length - left.length;
-    var started = left.filter(function (l) { var m = marksOf(l); return m.tiktok || m.youtube; })[0];
-    var last = vid.loops.map(finishedAt).filter(Boolean).sort().pop() || '';
-    var open = !last || new Date(last) < lastSlot(Date.now());
-    var cur = started || (open ? left[0] : null);
-    vid.cur = cur || null;
-    if (vidDot) vidDot.hidden = !cur;
-    var rule = '<p class="v-rule">' + IC.clock + '<b>12 PM</b> and <b>7 PM</b><span>1 video each time</span></p>';
+    vid.day = dayNumber();
+    var cur = vid.loops.length ? vid.loops[vid.day % vid.loops.length] : null;
+    vid.cur = cur;
+    if (vidDot) vidDot.hidden = true;
+    var rule = '<p class="v-rule">' + IC.clock + '<b>New video</b><span>every day at midnight</span></p>';
 
     if (!cur) {
-      vidBody.innerHTML = '<div class="v-wait">' +
-        (left.length
-          ? '<div class="tick">' + IC.check + '</div><h1>Done!</h1>' +
-            '<p class="lead">Next video</p><p class="v-when">' + IC.clock + sayWhen(nextSlot(Date.now())) + '</p>' +
-            '<p class="lead">' + left.length + ' more to go</p>'
-          : '<div class="tick">' + IC.check + '</div><h1>All caught up</h1><p class="lead">No videos waiting.</p>') +
-        '</div>' + rule;
+      vidBody.innerHTML = '<div class="v-wait"><div class="tick">' + IC.check + '</div><h1>No videos yet</h1></div>' + rule;
       return;
     }
 
-    var m = marksOf(cur), src = loopFile(cur);
-    if (vid.blobFor !== cur.id) { vid.blob = null; vid.blobFor = cur.id; vid.saved = false; fetchVideo(cur, src); }
+    var src = loopFile(cur);
+    if (vid.blobFor !== cur.id) { vid.blob = null; vid.blobFor = cur.id; fetchVideo(cur, src); }
     vidBody.innerHTML =
-      '<p class="v-count">Video ' + (doneCount + 1) + ' of ' + vid.loops.length + '</p>' +
+      '<p class="v-count">Today\u2019s video</p>' +
       '<video class="v-vid" controls playsinline preload="metadata" poster="' + CDN + '/' + cur.video_guid + '/thumbnail.jpg" src="' + src + '"></video>' +
-      '<div class="v-step' + (vid.saved ? ' done' : '') + '"><h2><b>' + (vid.saved ? IC.check : 1) + '</b>Get the video</h2>' +
-        '<button class="v-btn big" type="button" data-v="save"' + (vid.blob ? '' : ' disabled') + '>' + IC.get + '<span>' + (vid.blob ? 'Get video' : 'Loading…') + '</span></button>' +
+      '<div class="v-step"><h2><b>1</b>Get the video</h2>' +
+        '<button class="v-btn big" type="button" data-v="save"' + (vid.blob ? '' : ' disabled') + '>' + IC.get + '<span>' + (vid.blob ? 'Get video' : 'Loading\u2026') + '</span></button>' +
         '<p class="v-tip">Tap <b>TikTok</b> or <b>Save Video</b></p></div>' +
-      place(2, 'tiktok', 'TikTok', IC.note, '', !!m.tiktok) +
-      place(3, 'youtube', 'YouTube', IC.play, '<small>@infinitepullstcg</small>', !!m.youtube) +
-      '<button class="v-skip" type="button" data-v="skip">Skip</button>' + rule;
+      place(2, 'tiktok', 'TikTok', IC.note, '') +
+      place(3, 'youtube', 'YouTube', IC.play, '<small>@infinitepullstcg</small>') +
+      rule;
   }
 
   /* FETCHED AHEAD OF THE TAP. An iPhone only opens the share menu straight
@@ -577,29 +548,12 @@
         document.body.appendChild(a); a.click(); a.remove();
         toast('Saved to this device.');
       }
-      vid.saved = true; drawVideos();
     } catch (e) { if (!e || e.name !== 'AbortError') toast('That did not save. Try again.'); }
   }
 
   async function copyWords(text) {
     try { await navigator.clipboard.writeText(text); toast('Copied'); }
     catch (e) { toast('Could not copy. Press and hold the words to copy them.'); }
-  }
-
-  async function markVideo(place, on) {
-    var l = vid.cur; if (!l) return;
-    var key = 'loop:' + l.id, r;
-    try {
-      r = on ? await sb.from('share_desk').upsert({ item: key, place: place }, { onConflict: 'item,place' })
-             : await sb.from('share_desk').delete().eq('item', key).eq('place', place);
-    } catch (e) { r = { error: e }; }
-    if (r && r.error) { toast('That did not save. Check your signal and try again.'); return; }
-    vid.marks[key] = vid.marks[key] || {};
-    if (on) vid.marks[key][place] = new Date().toISOString(); else delete vid.marks[key][place];
-    var wasCur = l;
-    drawVideos();
-    if (on && finished(wasCur)) toast(place === 'jeff_skip' ? 'Skipped' : 'Done!');
-    window.scrollTo(0, 0);
   }
 
   if (vidBody) vidBody.addEventListener('click', function (e) {
@@ -610,14 +564,9 @@
     if (v === 'save') return saveVideo();
     if (v === 'copy-tiktok') return copyWords(tiktokText(vid.cur));
     if (v === 'copy-youtube') return copyWords(youtubeText(vid.cur));
-    if (v === 'did-tiktok') return markVideo('tiktok', true);
-    if (v === 'did-youtube') return markVideo('youtube', true);
-    if (v === 'undo-tiktok') return markVideo('tiktok', false);
-    if (v === 'undo-youtube') return markVideo('youtube', false);
-    if (v === 'skip') return markVideo('jeff_skip', true);
   });
   /* The clock moves while the app sits open on the counter. */
-  setInterval(function () { if (stepVideos && !stepVideos.hidden && !vid.cur && vid.loops.length) drawVideos(); }, 60000);
+  setInterval(function () { if (stepVideos && !stepVideos.hidden && vid.loops.length && dayNumber() !== vid.day) drawVideos(); }, 60000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden && me) loadVideos(); });
 
   /* ---- keep it on your home screen ---------------------------------------
