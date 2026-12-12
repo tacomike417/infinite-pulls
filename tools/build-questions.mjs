@@ -322,7 +322,7 @@ function entryPage(e) {
     <img src="${avatarFile('jeff')}" alt="Jeff Hyde" width="56" height="56" loading="lazy">
     <div>
       <h2>About Jeff</h2>
-      <p>Jeff Hyde owns ${esc(SHOP.name)}, a Pokémon card shop and Play! Pokémon store in Canton, Ohio.
+      <p>Jeff Hyde was raised in Canton, Ohio, and owns ${esc(SHOP.name)}, a Pokémon card shop and Play! Pokémon store right here in Canton.
          New product comes in every week through Southern Hobby, and the shop is where Stark County
          collectors come to buy, sell and trade &mdash; bring your cards in and he&rsquo;ll make you an offer.
          Stop by at ${SHOP.street}, or call <a href="tel:${SHOP.tel}">${SHOP.phone}</a>.</p>
