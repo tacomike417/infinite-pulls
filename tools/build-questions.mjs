@@ -251,9 +251,9 @@ ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld)}</script
 </header>
 ${body}
 <footer class="foot">
-  <p class="shop-nap"><b>${SHOP.name}</b> — Pokémon card shop in Canton, Ohio<br>
+  <p class="shop-nap"><b>${esc(SHOP.name)}</b> — Pokémon card shop in Canton, Ohio<br>
      ${SHOP.street}, ${SHOP.city}, ${SHOP.region} ${SHOP.zip} · <a href="tel:${SHOP.tel}">${SHOP.phone}</a><br>
-     ${SHOP.hours}</p>
+     ${esc(SHOP.hours)}</p>
   <p><a href="/">infinitepulls.com</a> — price your cards, track your collection, and see what the shop has in.</p>
   <p class="fineprint">Reader names and questions are made up for the column. The advice is Jeff's own and is not financial advice.</p>
 </footer>
@@ -322,7 +322,7 @@ function entryPage(e) {
     <img src="${avatarFile('jeff')}" alt="Jeff Hyde" width="56" height="56" loading="lazy">
     <div>
       <h2>About Jeff</h2>
-      <p>Jeff Hyde owns ${SHOP.name}, a Pokémon card shop and Play! Pokémon store in Canton, Ohio.
+      <p>Jeff Hyde owns ${esc(SHOP.name)}, a Pokémon card shop and Play! Pokémon store in Canton, Ohio.
          New product comes in every week through Southern Hobby, and the shop is where Stark County
          collectors come to buy, sell and trade &mdash; bring your cards in and he&rsquo;ll make you an offer.
          Stop by at ${SHOP.street}, or call <a href="tel:${SHOP.tel}">${SHOP.phone}</a>.</p>
@@ -380,7 +380,7 @@ function indexPage() {
   const body = `
 <main id="main" class="wrap">
   <h1>Infinite Questions</h1>
-  <p class="lede">Real questions people bring to the counter at ${SHOP.name} in Canton, Ohio, answered plainly by Jeff. ${entries.length} of them, sorted by what they are about.</p>
+  <p class="lede">Real questions people bring to the counter at ${esc(SHOP.name)} in Canton, Ohio, answered plainly by Jeff. ${entries.length} of them, sorted by what they are about.</p>
 
   <nav class="topics" aria-label="Topics">
     ${nav}
