@@ -392,7 +392,7 @@ footer a{color:var(--blue)}
   </section>
 
   <footer>
-    <a href="${SITE}/">Infinite Pulls</a> — TCG &amp; Hobby Shop · 4229 4th St NW, Canton, OH
+    <a href="${SITE}/">Infinite Pulls TCG &amp; Hobby</a> — Pokémon card shop · 4229 4th St NW, Unit A, Canton, OH · <a href="tel:+13304951580">(330) 495-1580</a>
   </footer>
 </div>
 </body>

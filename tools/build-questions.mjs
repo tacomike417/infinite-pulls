@@ -188,6 +188,29 @@ for (const e of entries) {
   }).filter(Boolean);
 }
 
+/* ---- the shop (12 Dec 2026) -------------------------------------------
+   Every page says where Jeff is. These pages are the biggest pile of words
+   on the site, and none of them said Canton -- so Google had 364 pages from
+   a card shop and no idea which town the shop was in. */
+const SHOP = {
+  name: 'Infinite Pulls TCG & Hobby',
+  street: '4229 4th St NW, Unit A',
+  city: 'Canton', region: 'OH', zip: '44708',
+  phone: '(330) 495-1580', tel: '+1-330-495-1580',
+  hours: 'Open Tuesday–Saturday, 12–8 PM · Sunday & Monday by appointment'
+};
+const SHOP_LD = {
+  '@type': 'HobbyShop',
+  name: SHOP.name,
+  url: SITE,
+  telephone: SHOP.tel,
+  address: { '@type': 'PostalAddress', streetAddress: SHOP.street,
+             addressLocality: SHOP.city, addressRegion: SHOP.region,
+             postalCode: SHOP.zip, addressCountry: 'US' }
+};
+const JEFF_LD = { '@type': 'Person', name: 'Jeff Hyde', jobTitle: 'Owner',
+                  url: SITE, worksFor: SHOP_LD };
+
 /* ---- the page -------------------------------------------------------- */
 
 const avatarFile = (u) => `${BASE}/avatars/${u.toLowerCase().replace(/[^a-z0-9]/g, '')}.webp`;
@@ -228,6 +251,9 @@ ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld)}</script
 </header>
 ${body}
 <footer class="foot">
+  <p class="shop-nap"><b>${SHOP.name}</b> — Pokémon card shop in Canton, Ohio<br>
+     ${SHOP.street}, ${SHOP.city}, ${SHOP.region} ${SHOP.zip} · <a href="tel:${SHOP.tel}">${SHOP.phone}</a><br>
+     ${SHOP.hours}</p>
   <p><a href="/">infinitepulls.com</a> — price your cards, track your collection, and see what the shop has in.</p>
   <p class="fineprint">Reader names and questions are made up for the column. The advice is Jeff's own and is not financial advice.</p>
 </footer>
@@ -247,7 +273,11 @@ function entryPage(e) {
      field -- the reader's own question, which is the wording a searcher would
      use -- that goes in front instead of the headline. The page itself never
      changes. */
-  const title = `${e.seo || e.heading} | Infinite Pulls`;
+  /* "Canton" rides along only where it still fits in the sixty characters a
+     search result shows; a cut-off title costs more than the word gains. */
+  const head = e.seo || e.heading;
+  const title = (head + ' | Infinite Pulls Canton').length <= 60
+    ? `${head} | Infinite Pulls Canton` : `${head} | Infinite Pulls`;
 
   const mentions = e.mentionLinks.length ? `
   <aside class="also">
@@ -288,6 +318,17 @@ function entryPage(e) {
     </div>
   </article>
 
+  <aside class="author">
+    <img src="${avatarFile('jeff')}" alt="Jeff Hyde" width="56" height="56" loading="lazy">
+    <div>
+      <h2>About Jeff</h2>
+      <p>Jeff Hyde owns ${SHOP.name}, a Pokémon card shop and Play! Pokémon store in Canton, Ohio.
+         New product comes in every week through Southern Hobby, and the shop is where Stark County
+         collectors come to buy, sell and trade &mdash; bring your cards in and he&rsquo;ll make you an offer.
+         Stop by at ${SHOP.street}, or call <a href="tel:${SHOP.tel}">${SHOP.phone}</a>.</p>
+    </div>
+  </aside>
+
   <p class="cta"><a href="/?page=lookup">Price a card in the app →</a></p>
 ${mentions}${related}
   <p class="back"><a href="${BASE}/">← All 364 questions</a></p>
@@ -295,7 +336,7 @@ ${mentions}${related}
 
   return shell({
     title,
-    description: clamp(`${q} — Jeff answers.`),
+    description: clamp(`${q} — Jeff answers, from Infinite Pulls in Canton, Ohio.`),
     canonical: `${SITE}${e.url}`,
     body,
     jsonld: {
@@ -310,10 +351,11 @@ ${mentions}${related}
           '@type': 'Answer',
           text: a,
           url: `${SITE}${e.url}`,
-          author: { '@type': 'Person', name: 'Jeff', url: SITE }
+          author: JEFF_LD
         }
       },
-      isPartOf: { '@type': 'WebSite', name: 'Infinite Pulls', url: SITE }
+      isPartOf: { '@type': 'WebSite', name: 'Infinite Pulls', url: SITE },
+      publisher: SHOP_LD
     }
   });
 }
@@ -338,7 +380,7 @@ function indexPage() {
   const body = `
 <main id="main" class="wrap">
   <h1>Infinite Questions</h1>
-  <p class="lede">Real questions people bring to the counter, answered plainly. ${entries.length} of them, sorted by what they are about.</p>
+  <p class="lede">Real questions people bring to the counter at ${SHOP.name} in Canton, Ohio, answered plainly by Jeff. ${entries.length} of them, sorted by what they are about.</p>
 
   <nav class="topics" aria-label="Topics">
     ${nav}
@@ -386,8 +428,8 @@ ${sections}
 </script>`;
 
   return shell({
-    title: `${entries.length} Pokémon card questions, answered | Infinite Pulls`,
-    description: `Plain answers to ${entries.length} questions about Pokémon cards: what they are worth, grading, condition, sets, sealed product, and keeping a collection straight.`,
+    title: `${entries.length} Pokémon card questions, answered | Infinite Pulls Canton`,
+    description: `A Canton, Ohio card shop's plain answers to ${entries.length} questions about Pokémon cards: what they are worth, grading, condition, sets, sealed product, and keeping a collection straight.`,
     canonical: `${SITE}${BASE}/`,
     body,
     cls: 'is-index',
@@ -397,7 +439,8 @@ ${sections}
       '@type': 'CollectionPage',
       name: 'Infinite Questions',
       url: `${SITE}${BASE}/`,
-      isPartOf: { '@type': 'WebSite', name: 'Infinite Pulls', url: SITE }
+      isPartOf: { '@type': 'WebSite', name: 'Infinite Pulls', url: SITE },
+      publisher: SHOP_LD
     }
   });
 }

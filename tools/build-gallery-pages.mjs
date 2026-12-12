@@ -199,7 +199,7 @@ footer a{color:var(--blue)}
   </figure>
 
   <footer>
-    More at <a href="${SITE}/">infinitepulls.com</a>
+    <a href="${SITE}/">Infinite Pulls TCG &amp; Hobby</a> — Pokémon card shop in Canton, Ohio · 4229 4th St NW, Unit A · <a href="tel:+13304951580">(330) 495-1580</a>
   </footer>
 </div>
 </body>

@@ -152,3 +152,14 @@ h1{
   .face{width:64px;height:64px}
   .say{font-size:1.06rem}
 }
+
+/* ABOUT JEFF + THE SHOP ON EVERY PAGE (12 Dec 2026). Google needs to read
+   which town the shop is in; people need the address and phone. */
+.author{display:flex;gap:14px;align-items:flex-start;margin:26px 0 0;padding:14px;
+  border:1px solid rgba(25,191,255,.25);border-radius:14px;background:rgba(15,24,48,.55)}
+.author img{flex:0 0 auto;width:56px;height:56px;border-radius:50%;background:#0f1830}
+.author h2{margin:0 0 4px;font-size:1rem}
+.author p{margin:0;font-size:.92rem;line-height:1.5;color:var(--muted)}
+.author a{color:inherit;text-decoration:underline}
+.shop-nap{line-height:1.6}
+.shop-nap b{color:var(--text)}
