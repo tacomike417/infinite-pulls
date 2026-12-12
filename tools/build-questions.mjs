@@ -336,7 +336,7 @@ ${mentions}${related}
 
   return shell({
     title,
-    description: clamp(`${q} — Jeff answers, from Infinite Pulls in Canton, Ohio.`),
+    description: clamp(`Canton, Ohio card shop owner Jeff answers: ${q}`),
     canonical: `${SITE}${e.url}`,
     body,
     jsonld: {
